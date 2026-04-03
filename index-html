@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Focus Beast</title>
+<style>
+  body { font-family: sans-serif; background: #fff; color: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin:0; }
+  h1 { color: #d32f2f; font-size: 2rem; margin-bottom: 1rem; }
+  #timer { font-size: 4rem; font-family: monospace; margin-bottom: 1rem; }
+  button { padding: 1rem 2rem; margin: 0.5rem; font-size: 1rem; cursor: pointer; border-radius: 8px; border:none; background: #d32f2f; color: #fff; }
+  button.secondary { background: #1976d2; }
+  button.green { background: #388e3c; }
+</style>
+</head>
+<body>
+
+<h1>🔥 Focus Beast</h1>
+<div id="timer">50:00</div>
+
+<div id="controls">
+  <button onclick="startStudy()">ابدأ 50/10</button>
+  <button onclick="customTime()">خصص وقتك</button>
+</div>
+
+<div id="afterStudyControls" style="display:none;">
+  <button class="green" onclick="startBreak()">🟢 ابدأ الراحة</button>
+  <button onclick="addTime(5)">+5 دقائق</button>
+  <button onclick="addTime(10)">+10 دقائق</button>
+</div>
+
+<div id="breakControls" style="display:none;">
+  <button class="green" onclick="startStudy()">⏭️ ابدأ الجلسة القادمة</button>
+</div>
+
+<div id="stopAlarmDiv" style="display:none;">
+  <button onclick="stopAlarm()">إيقاف الإنذار</button>
+</div>
+
+<script>
+let studyTime = 50*60; // 50 دقيقة
+let breakTime = 10*60; // 10 دقائق
+let timeLeft = studyTime;
+let mode = "idle"; // idle, study, afterStudy, break
+let timerInterval = null;
+let alarmAudio = null;
+
+// تنسيق الوقت
+function formatTime(t){
+  let m = Math.floor(t/60);
+  let s = t % 60;
+  return m + ":" + s.toString().padStart(2,'0');
+}
+
+// تشغيل المؤقت
+function updateTimer(){
+  document.getElementById("timer").innerText = formatTime(timeLeft);
+  if(timeLeft<=0){
+    triggerAlarm();
+    if(mode==="study") { mode="afterStudy"; showControls(); }
+    else { mode="study"; timeLeft=studyTime; showControls(); }
+    clearInterval(timerInterval);
+  } else {
+    timeLeft--;
+  }
+}
+
+// بدء الدراسة
+function startStudy(){
+  mode="study";
+  timeLeft=studyTime;
+  showControls();
+  clearInterval(timerInterval);
+  timerInterval = setInterval(updateTimer,1000);
+}
+
+// بدء الراحة
+function startBreak(){
+  mode="break";
+  timeLeft=breakTime;
+  showControls();
+  clearInterval(timerInterval);
+  timerInterval = setInterval(updateTimer,1000);
+}
+
+// إضافة دقائق
+function addTime(min){
+  timeLeft += min*60;
+  document.getElementById("timer").innerText = formatTime(timeLeft);
+}
+
+// تخصيص الوقت
+function customTime(){
+  let s = prompt("وقت الدراسة بالدقائق", "50");
+  let b = prompt("وقت الراحة بالدقائق", "10");
+  studyTime = Number(s)*60;
+  breakTime = Number(b)*60;
+  startStudy();
+}
+
+// عرض/اخفاء الأزرار حسب الوضع
+function showControls(){
+  document.getElementById("controls").style.display = (mode==="idle") ? "block":"none";
+  document.getElementById("afterStudyControls").style.display = (mode==="afterStudy") ? "grid":"none";
+  document.getElementById("breakControls").style.display = (mode==="break") ? "block":"none";
+}
+
+// الإنذار + اهتزاز
+function triggerAlarm(){
+  document.getElementById("stopAlarmDiv").style.display="block";
+  if(!alarmAudio){
+    alarmAudio = new Audio("https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg");
+    alarmAudio.loop=true;
+    alarmAudio.play();
+    if(navigator.vibrate) navigator.vibrate([500,300,500,300,500]);
+  }
+}
+
+// إيقاف الإنذار
+function stopAlarm(){
+  if(alarmAudio){
+    alarmAudio.pause();
+    alarmAudio=null;
+    if(navigator.vibrate) navigator.vibrate(0);
+    document.getElementById("stopAlarmDiv").style.display="none";
+  }
+}
+
+// كشف حركة الجوال (وضع الوحش)
+window.addEventListener("devicemotion",(event)=>{
+  if(mode==="study" && event.accelerationIncludingGravity){
+    let a = event.accelerationIncludingGravity;
+    let movement = Math.abs(a.x)+Math.abs(a.y)+Math.abs(a.z);
+    if(movement>15){
+      triggerAlarm();
+    }
+  }
+});
+
+// عرض الوقت الابتدائي
+document.getElementById("timer").innerText = formatTime(timeLeft);
+
+</script>
+
+</body>
+</html>
